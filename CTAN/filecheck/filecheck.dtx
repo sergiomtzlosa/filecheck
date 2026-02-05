@@ -1,0 +1,137 @@
+% \iffalse meta-comment
+%
+% Copyright (C) 2026 by Sergio Martinez-Losa
+%
+% This file may be distributed and/or modified under the
+% conditions of the LaTeX Project Public License, either
+% version 1.3 of this license or (at your option) any later
+% version. The latest version of this license is in:
+%
+%    http://www.latex-project.org/lppl.txt
+%
+% and version 1.3 or later is part of all distributions of
+% LaTeX version 2005/12/01 or later.
+%
+% \fi
+%
+% \iffalse
+%<*driver>
+\ProvidesFile{filecheck.dtx}
+%</driver>
+%<package>\NeedsTeXFormat{LaTeX2e}
+%<package>\ProvidesPackage{filecheck}
+%<*package>
+    [2026/02/05 v1.0 File Load Checker]
+%</package>
+%
+%<*driver>
+\documentclass{ltxdoc}
+\usepackage{filecheck}
+\EnableCrossrefs
+\CodelineIndex
+\RecordChanges
+\begin{document}
+  \DocInput{filecheck.dtx}
+\end{document}
+%</driver>
+% \fi
+%
+% \CheckSum{0}
+%
+% \CharacterTable
+%  {Upper-case    \A\B\C\D\E\F\G\H\I\J\K\L\M\N\O\P\Q\R\S\T\U\V\W\X\Y\Z
+%   Lower-case    \a\b\c\d\e\f\g\h\i\j\k\l\m\n\o\p\q\r\s\t\u\v\w\x\y\z
+%   Digits        \0\1\2\3\4\5\6\7\8\9
+%   Exclamation   \!     Double quote  \"     Hash (number) \#
+%   Dollar        \$     Percent       \%     Ampersand     \&
+%   Acute accent  \'     Left paren    \(     Right paren   \)
+%   Asterisk      \*     Plus          \+     Comma         \,
+%   Minus         \-     Point         \.     Solidus       \/
+%   Colon         \:     Semicolon     \;     Less than     \<
+%   Equals        \=     Greater than  \>     Question mark \?
+%   Commercial at \@     Left bracket  \[     Backslash     \\
+%   Right bracket \]     Circumflex    \^     Underscore    \_
+%   Grave accent  \`     Left brace    \{     Vertical bar  \|
+%   Right brace   \}     Tilde         \~}
+%
+% \GetFileInfo{filecheck.dtx}
+%
+% \title{The \textsf{filecheck} package}
+% \author{Sergio Martinez-Losa}
+% \date{\filedate}
+%
+% \maketitle
+%
+% \section{Introduction}
+%
+% This package provides a simple way to track whether a file has been
+% loaded using a custom input command.
+%
+% \section{Usage}
+%
+% \DescribeMacro{\InputFile}
+% The macro |\InputFile|\marg{filename} marks the file as loaded and then
+% inputs it using the standard |\input| command.
+%
+% \DescribeMacro{\IfFileLoaded}
+% The macro |\IfFileLoaded|\marg{filename}\marg{true code}\marg{false code}
+% checks if the specified file has been loaded via |\InputFile| and
+% executes the corresponding code.
+%
+% \StopEventually{}
+%
+% \section{Implementation}
+%
+%    \begin{macrocode}
+%<*package>
+\RequirePackage{expl3}
+\RequirePackage{xparse}
+
+\ExplSyntaxOn
+
+% Global sequence to store loaded filenames
+\seq_new:N \g_filecheck_loaded_files_seq
+
+% Internal function to record and input a file
+\cs_new_protected:Npn \filecheck_input:n #1
+  {
+    % Store the filename in the sequence if not already present
+    \seq_if_in:NnF \g_filecheck_loaded_files_seq {#1}
+      {
+        \seq_gput_right:Nn \g_filecheck_loaded_files_seq {#1}
+      }
+    % Perform the actual input
+    \file_if_exist:nTF {#1}
+      { \input{#1} }
+      { \msg_error:nnn { filecheck } { file-not-found } {#1} }
+  }
+
+% Internal conditional to check if a file was loaded via our command
+\prg_new_conditional:Nnn \filecheck_if_loaded:n { p, T, F, TF }
+  {
+    \seq_if_in:NnTF \g_filecheck_loaded_files_seq {#1}
+      { \prg_return_true: }
+      { \prg_return_false: }
+  }
+
+% User-level commands
+\NewDocumentCommand{\InputFile}{ m }
+  {
+    \filecheck_input:n {#1}
+  }
+
+\NewDocumentCommand{\IfFileLoaded}{ m m m }
+  {
+    \filecheck_if_loaded:nTF {#1} {#2} {#3}
+  }
+
+% Error messages
+\msg_new:nnn { filecheck } { file-not-found }
+  { File~'#1'~not~found. }
+
+\ExplSyntaxOff
+%</package>
+%    \end{macrocode}
+%
+% \Finale
+\endinput

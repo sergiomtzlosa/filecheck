@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{filecheck}
+
+\begin{document}
+
+\section*{File Load Check Test}
+
+% Check before loading
+Check 1 (content.tex loaded?): 
+\IfFileLoaded{content.tex}{YES}{NO}
+
+\vspace{1em}
+\InputFile{content.tex}
+\vspace{1em}
+
+% Check after loading
+Check 2 (content.tex loaded?): 
+\IfFileLoaded{content.tex}{YES}{NO}
+
+\vspace{1em}
+% Check for non-existent file
+Check 3 (nonexistent.tex loaded?): 
+\IfFileLoaded{nonexistent.tex}{YES}{NO}
+
+\end{document}
